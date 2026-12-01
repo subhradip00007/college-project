@@ -18,10 +18,21 @@ const passwordValid = (password) =>
 const invalidEnrollment =
   'Use the enrollment code issued for your registration number, department, and semester.'
 
-export function accounts(app, db, rooms, startSession, revoke) {
+export function prepareAccountTables(db) {
   db.exec(
     'CREATE TABLE IF NOT EXISTS students(id TEXT PRIMARY KEY,name TEXT NOT NULL,room TEXT NOT NULL,salt TEXT NOT NULL,hash TEXT NOT NULL,approved INTEGER NOT NULL DEFAULT 0)',
   )
+  db.exec(
+    'CREATE TABLE IF NOT EXISTS assigned_teachers(id TEXT PRIMARY KEY,department TEXT NOT NULL,salt TEXT NOT NULL,hash TEXT NOT NULL);' +
+      'CREATE TABLE IF NOT EXISTS enrollment_codes(id TEXT PRIMARY KEY,room TEXT NOT NULL,hash TEXT NOT NULL,expires INTEGER NOT NULL);' +
+      'CREATE TABLE IF NOT EXISTS verified_registrations(id TEXT PRIMARY KEY REFERENCES students(id) ON DELETE CASCADE);' +
+      'CREATE TABLE IF NOT EXISTS reset_codes(id TEXT PRIMARY KEY,salt TEXT NOT NULL,hash TEXT NOT NULL,expires INTEGER NOT NULL);' +
+      'CREATE TABLE IF NOT EXISTS legacy_teacher_passwords(id TEXT PRIMARY KEY,salt TEXT NOT NULL,hash TEXT NOT NULL)',
+  )
+}
+
+export function accounts(app, db, rooms, startSession, revoke) {
+  prepareAccountTables(db)
   const departments = [...new Set(rooms.map((room) => room.split('-')[0]))]
   const staffFile =
     process.env.STAFF_FILE || new URL('./department-credentials.local', import.meta.url)
@@ -48,14 +59,6 @@ export function accounts(app, db, rooms, startSession, revoke) {
     db.exec('ROLLBACK')
     throw error
   }
-
-  db.exec(
-    'CREATE TABLE IF NOT EXISTS assigned_teachers(id TEXT PRIMARY KEY,department TEXT NOT NULL,salt TEXT NOT NULL,hash TEXT NOT NULL);' +
-      'CREATE TABLE IF NOT EXISTS enrollment_codes(id TEXT PRIMARY KEY,room TEXT NOT NULL,hash TEXT NOT NULL,expires INTEGER NOT NULL);' +
-      'CREATE TABLE IF NOT EXISTS verified_registrations(id TEXT PRIMARY KEY REFERENCES students(id) ON DELETE CASCADE);' +
-      'CREATE TABLE IF NOT EXISTS reset_codes(id TEXT PRIMARY KEY,salt TEXT NOT NULL,hash TEXT NOT NULL,expires INTEGER NOT NULL);' +
-      'CREATE TABLE IF NOT EXISTS legacy_teacher_passwords(id TEXT PRIMARY KEY,salt TEXT NOT NULL,hash TEXT NOT NULL)',
-  )
 
   const keyFile =
     process.env.PRINCIPAL_FILE ||
@@ -154,11 +157,9 @@ export function accounts(app, db, rooms, startSession, revoke) {
     if (typeof name !== 'string' || name.trim().length > 100)
       return res.status(400).json({ error: 'Enter a name of up to 100 characters.' })
     if (!studentIdValid(id) || !rooms.includes(room) || !passwordValid(password)) {
-      return res
-        .status(400)
-        .json({
-          error: 'Enter a valid registration number, semester and password (8–128 characters).',
-        })
+      return res.status(400).json({
+        error: 'Enter a valid registration number, semester and password (8–128 characters).',
+      })
     }
     if (typeof enrollmentCode !== 'string' || enrollmentCode.length > 100)
       return res.status(400).json({ error: invalidEnrollment })
@@ -174,11 +175,9 @@ export function accounts(app, db, rooms, startSession, revoke) {
       }
       if (!apply.run(id, name.trim(), room, salt, hash).changes) {
         db.exec('ROLLBACK')
-        return res
-          .status(409)
-          .json({
-            error: 'This registration number already has an account or verified application.',
-          })
+        return res.status(409).json({
+          error: 'This registration number already has an account or verified application.',
+        })
       }
       verify.run(id)
       db.exec('COMMIT')
@@ -411,11 +410,9 @@ export function staffRoutes(app, db, students, rooms) {
       )
       .run(id, approvalScope(req.user))
     if (!result.changes)
-      return res
-        .status(409)
-        .json({
-          error: 'Only a pending registration with a verified enrollment code can be approved.',
-        })
+      return res.status(409).json({
+        error: 'Only a pending registration with a verified enrollment code can be approved.',
+      })
     res.json({ ok: true })
   })
   app.get('/api/borrowers', (req, res) => (req.staff ? res.json(students()) : res.sendStatus(403)))

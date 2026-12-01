@@ -14,6 +14,20 @@ npm start
 
 Open [the portal](http://localhost:3000). The server creates a local SQLite database the first time it runs. For live frontend changes, run `npm run server` in one terminal and `npm run dev` in another. Open the address Vite prints.
 
+## Test with demo accounts
+
+After installing the dependencies and building the site, run `npm run demo`. The first run asks you to choose one password for the demo accounts. Future runs reuse the password saved in `server/demo.local/password`.
+
+Open [the demo](http://localhost:3001) and use that password with one of these accounts:
+
+| Role      | Sign-in ID                                    |
+| --------- | --------------------------------------------- |
+| Principal | Select Principal under Teacher sign in.       |
+| Teacher   | `teacher-cst`, `teacher-me`, or `teacher-che` |
+| Student   | `test-student` in CST semester 5              |
+
+The demo listens on localhost and stores its records and password in the Git-ignored `server/demo.local/` folder. To change the demo password, edit its local password file and restart the demo.
+
 ## Find your way around the code
 
 | File                  | What it does                                                           |
