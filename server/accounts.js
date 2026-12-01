@@ -65,18 +65,22 @@ export function accounts(app, db, rooms, startSession, revoke) {
     (process.env.STAFF_FILE
       ? process.env.STAFF_FILE + '.principal.local'
       : new URL('./principal-password.local', import.meta.url))
-  if (!process.env.PRINCIPAL_PASSWORD) {
+  const configuredPassword = process.env.PRINCIPAL_PASSWORD
+  if (!configuredPassword) {
     try {
       writeFileSync(keyFile, randomBytes(20).toString('base64url'), { flag: 'wx', mode: 0o600 })
     } catch (err) {
       if (err.code !== 'EEXIST') throw err
     }
   }
-  const principalPassword = process.env.PRINCIPAL_PASSWORD || readFileSync(keyFile, 'utf8').trim()
-  if (process.env.NODE_ENV === 'production' && principalPassword.length < 12) {
-    throw new Error(
-      'Set a unique principal password of at least 12 characters before starting in production.',
-    )
+  const principalPassword = configuredPassword || readFileSync(keyFile, 'utf8').trim()
+  if (process.env.NODE_ENV === 'production') {
+    const minimumLength = configuredPassword ? 11 : 12
+    if (principalPassword.length < minimumLength || principalPassword.length > 128) {
+      throw new Error(
+        'Set PRINCIPAL_PASSWORD to a unique password of 11 to 128 characters in the hosting environment.',
+      )
+    }
   }
 
   const publicAuthLimit = rateLimit({ limit: 60, windowMs: 60_000, key: (req) => req.ip })

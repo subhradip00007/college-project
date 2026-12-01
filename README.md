@@ -49,3 +49,11 @@ The demo listens on localhost and stores its records and password in the Git-ign
 - **Student.** Ask a teacher for an enrollment code, use it during sign-up, and wait for approval before signing in.
 
 Keep database and credential files on your own machine. Git ignores both.
+
+## Principal sign-in on a hosted copy
+
+1. In your hosting provider’s private environment settings, add `PRINCIPAL_PASSWORD` with the password you want to use. A password set this way must be 11 to 128 characters.
+2. Deploy or restart the service so it reads the setting.
+3. On the hosted site, open **Teacher sign in** and select **Principal**. Enter the password you set on the host.
+
+The setting applies to the Principal account. Teacher and student accounts sign in with their own credentials.
