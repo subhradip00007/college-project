@@ -57,3 +57,5 @@ Keep database and credential files on your own machine. Git ignores both.
 3. On the hosted site, open **Teacher sign in** and select **Principal**. Enter the password you set on the host.
 
 The setting applies to the Principal account. Teacher and student accounts sign in with their own credentials.
+
+When a reverse proxy connects to the portal over loopback, set `TRUST_LOOPBACK_PROXY=1` so sign-in limits use each visitor's IP. Keep the portal bound to loopback and have the proxy overwrite `X-Forwarded-For`, `X-Forwarded-Host`, and `X-Forwarded-Proto` with values it controls.

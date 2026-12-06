@@ -89,7 +89,6 @@ export default function PublicPages({ page, open, login, user }) {
 
   return (
     <main>
-      <a href="#Home">Home</a>
       <h1>{page}</h1>
       {pageContent(page, user)}
     </main>

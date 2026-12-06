@@ -10,6 +10,7 @@ import { randomBytes } from 'node:crypto'
 import { resolve } from 'node:path'
 
 const app = express()
+if (process.env.TRUST_LOOPBACK_PROXY === '1') app.set('trust proxy', 'loopback')
 const testPreview = process.env.PORTAL_TEST_MODE === '1'
 if (testPreview && process.env.NODE_ENV === 'production')
   throw new Error('The test preview cannot run in production.')
